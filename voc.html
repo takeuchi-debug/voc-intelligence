@@ -103,7 +103,7 @@ textarea:focus{outline:none;border-color:#2563eb;background:#fff}
 
 <script>
 // ★ ここをGASのURLに書き換えてください
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbx0G-wYaJ0yJM4qn19Aj8X5jhVQhFGELEcf6gDOsG8skLBpoRfC09KavJA_IDiUwpyU/exec';
+const GAS_URL = 'https://script.google.com/a/macros/elfto.com/s/AKfycbxUHrr-fXW-RvimixFIORCCUCYU0et-8exXPoT4zDxLeSLK1tMDZ93RrSHM5mBRY4Yt/exec';
 
 const SAMPLE = `★5 毎朝使ってます。肌がしっとりして化粧のりが全然違う！40代には本当に助かる
 ★3 効果はあるけど容量が少ない。もう少し大きいサイズがほしいです
@@ -154,7 +154,7 @@ async function startAnalysis(){
   try{
     const res = await fetch(GAS_URL, {
       method: 'POST',
-      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ reviews })
     });
     if(!res.ok) throw new Error('GASサーバーエラー: ' + res.status);
