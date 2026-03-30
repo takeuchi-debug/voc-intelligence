@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoC Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Sans','Noto Sans JP',sans-serif;background:#f8fafc;color:#1e293b;padding:1.5rem 1rem}
+.header{display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+.logo{width:36px;height:36px;background:#2563eb;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+.badge{font-size:10px;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;padding:2px 8px;border-radius:999px;font-weight:700;margin-left:.5rem}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+textarea{width:100%;border:1px solid #e2e8f0;border-radius:8px;padding:.75rem 1rem;font-size:13px;font-family:inherit;resize:vertical;min-height:180px;color:#1e293b;background:#f8fafc;line-height:1.6}
+textarea:focus{outline:none;border-color:#2563eb;background:#fff}
+.btn-primary{background:#2563eb;color:#fff;border:none;border-radius:8px;padding:.6rem 1.25rem;font-size:13px;font-weight:700;cursor:pointer}
+.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{background:#94a3b8;cursor:not-allowed}
+.btn-outline{background:#fff;color:#475569;border:1px solid #e2e8f0;border-radius:8px;padding:.6rem 1.25rem;font-size:13px;font-weight:600;cursor:pointer}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.25rem}
+.kpi-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;text-align:center}
+.kpi-value{font-size:22px;font-weight:700;color:#0f172a}
+.kpi-label{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:.25rem}
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.25rem}
+.chart-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem}
+.chart-title{font-size:13px;font-weight:600;color:#334155;margin-bottom:.75rem}
+.method-badge{font-size:10px;background:#f0f9ff;color:#0284c7;padding:2px 6px;border-radius:999px;margin-left:.4rem}
+.chart-wrap{position:relative;width:100%;height:220px}
+.insight-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:1.25rem}
+.insight-header{background:#f0f7ff;padding:.75rem 1.25rem;border-bottom:1px solid #bfdbfe;font-size:13px;font-weight:700;color:#1e40af}
+.insight-body{padding:1.25rem;font-size:13px;line-height:1.8;color:#334155}
+.insight-body h3{font-size:14px;font-weight:700;color:#2563eb;margin:1rem 0 .4rem;border-left:3px solid #2563eb;padding-left:.6rem}
+.insight-body strong{color:#1e3a8a;background:linear-gradient(transparent 60%,#dbeafe 60%);padding:0 2px}
+.insight-body ul{margin:.4rem 0 .4rem 1.25rem}
+.strategy-card{background:linear-gradient(135deg,#f0f7ff,#f0fdf4);border:1px solid #bfdbfe;border-radius:12px;padding:1.25rem;margin-bottom:.75rem}
+.strategy-title{font-size:14px;font-weight:700;color:#1e40af;margin-bottom:.6rem;display:flex;align-items:center;gap:.4rem}
+.appeal-tag{display:inline-block;background:#dbeafe;color:#1e40af;font-size:11px;font-weight:700;padding:2px 10px;border-radius:999px;margin:.2rem .2rem 0 0}
+.copy-box{background:#fff;border:1px solid #bfdbfe;border-radius:8px;padding:.65rem 1rem;margin:.4rem 0;font-size:13px;color:#1e3a8a;font-weight:500;line-height:1.6}
+.evidence{font-size:11px;color:#059669;background:#d1fae5;padding:2px 8px;border-radius:999px;margin-left:.5rem;font-weight:600}
+.loading{display:flex;flex-direction:column;align-items:center;padding:3rem;gap:1rem}
+.spinner{width:40px;height:40px;border:3px solid #e2e8f0;border-top:3px solid #2563eb;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-box{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:1rem;color:#991b1b;font-size:13px;margin:.5rem 0}
+.section-title{font-size:14px;font-weight:700;color:#0f172a;margin-bottom:.75rem}
+@media(max-width:600px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.charts-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 3h18v4H3zM3 10h12v4H3zM3 17h8v4H3z"/></svg></div>
+  <div>
+    <span style="font-size:16px;font-weight:700">VoC Intelligence</span>
+    <span class="badge">AI分析</span>
+    <div style="font-size:12px;color:#64748b;margin-top:2px">レビュー → VoC分析（7手法）→ 訴求・コピー立案</div>
+  </div>
+</div>
+
+<div id="inputSection">
+  <div class="card">
+    <div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:.5rem">顧客レビューデータを貼り付けてください</div>
+    <textarea id="reviewInput" placeholder="Amazonレビュー・アンケート・SNSコメントなど形式自由で貼り付けてください。
+
+例）
+★5 毎朝使ってます。肌がしっとりして化粧のりが全然違う！
+★3 効果はあるけど容量が少ない。もう少し大きいサイズがほしい
+★4 香りが好きで続けやすい。敏感肌でも荒れなかった"></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:.75rem;flex-wrap:wrap;gap:.5rem">
+      <button class="btn-outline" onclick="loadSample()">サンプルデータを挿入</button>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn-outline" onclick="document.getElementById('reviewInput').value=''">クリア</button>
+        <button class="btn-primary" id="analyzeBtn" onclick="startAnalysis()">▶ 分析開始</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loadingSection" style="display:none">
+  <div class="spinner"></div>
+  <div style="font-size:14px;color:#64748b">AIがVoC分析を実行中... (30〜60秒かかります)</div>
+</div>
+
+<div class="error-box" id="errorBox" style="display:none"></div>
+
+<div id="resultsSection" style="display:none">
+  <div class="kpi-grid" id="kpiGrid"></div>
+  <div class="section-title">📊 VoC分析 — 7手法・15グラフ</div>
+  <div class="charts-grid" id="chartsGrid"></div>
+  <div class="section-title">🔍 VoC考察レポート</div>
+  <div class="insight-card">
+    <div class="insight-header">✦ AIインサイト — 顧客心理の深層分析</div>
+    <div class="insight-body" id="insightBody"></div>
+  </div>
+  <div class="section-title">🎯 マーケティング施策立案 — 訴求軸 & コピー</div>
+  <div id="strategySection"></div>
+  <div style="text-align:center;padding:1.5rem 0">
+    <button class="btn-outline" onclick="resetApp()">← 新しいレビューを分析する</button>
+  </div>
+</div>
+
+<script>
+// ★ ここをGASのURLに書き換えてください
+const GAS_URL = 'https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbzMuGDFGMvTG0LPMPxYpDiKQD3pmsodaVrocgf7YwxlLTmvIr5OMcTp6J8zbHW6MHaA/exec/exec';
+
+const SAMPLE = `★5 毎朝使ってます。肌がしっとりして化粧のりが全然違う！40代には本当に助かる
+★3 効果はあるけど容量が少ない。もう少し大きいサイズがほしいです
+★4 香りが好きで続けやすい。敏感肌でも荒れなかったのが嬉しい
+★2 価格が高い割に効果を感じにくかった。2本目はないかな
+★5 30代になってから使い始めた。ハリが戻ってきた気がする。リピートします
+★5 プレゼントで貰って初めて知った。こんなに違うのかと驚いた。即リピート
+★3 匂いが少し強い。もう少し無香料か弱めにしてほしい
+★4 朝晩使って2ヶ月。シミが薄くなってきた気がする。続けてみます
+★1 全く効果なし。肌に合わなかった。返品できなかったのが残念
+★5 友人に勧めたら喜ばれた。ギフトにも最適だと思う
+★4 伸びがよくて少量で済む。コスパは悪くないと思う
+★2 成分は良さそうだが使用感がべたつく。夏は使いにくい
+★5 毎月定期購入してる。もう手放せない。お気に入り
+★3 効果はそこそこ。もっとしっかり実感できるともっと良い
+★5 50代ですがこれを使い始めてから肌の調子が格段に上がった
+★4 テクスチャーが軽くて使いやすい。重ね付けもしやすい
+★2 届いた商品が外装傷ついてた。中身は問題なかったが気になる
+★5 肌荒れがひどかったときに試したら1週間で改善。感動した
+★4 忙しい朝でもさっと使えるのが良い。時短になってます
+★3 価格帯がもう少し安ければ星5です。品質自体は悪くない`;
+
+let chartInstances = [];
+
+function loadSample(){ document.getElementById('reviewInput').value = SAMPLE; }
+
+function resetApp(){
+  chartInstances.forEach(c => c.destroy());
+  chartInstances = [];
+  document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('inputSection').style.display = 'block';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('kpiGrid').innerHTML = '';
+  document.getElementById('chartsGrid').innerHTML = '';
+  document.getElementById('insightBody').innerHTML = '';
+  document.getElementById('strategySection').innerHTML = '';
+}
+
+async function startAnalysis(){
+  const reviews = document.getElementById('reviewInput').value.trim();
+  if(!reviews || reviews.length < 20){ alert('レビューデータを入力してください（20文字以上）'); return; }
+
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('inputSection').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('loadingSection').style.display = 'flex';
+
+  try{
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ reviews })
+    });
+    if(!res.ok) throw new Error('GASサーバーエラー: ' + res.status);
+    const text = await res.text();
+    const clean = text.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    let parsed;
+    try{ parsed = JSON.parse(clean); }
+    catch(e){ const m = clean.match(/\{[\s\S]*\}/); if(m) parsed = JSON.parse(m[0]); else throw new Error('JSONパース失敗。GASのログを確認してください。'); }
+    document.getElementById('loadingSection').style.display = 'none';
+    renderResults(parsed);
+  }catch(e){
+    document.getElementById('loadingSection').style.display = 'none';
+    document.getElementById('inputSection').style.display = 'block';
+    document.getElementById('analyzeBtn').disabled = false;
+    const eb = document.getElementById('errorBox');
+    eb.textContent = 'エラー: ' + e.message;
+    eb.style.display = 'block';
+  }
+}
+
+function renderResults(d){
+  const kg = document.getElementById('kpiGrid');
+  kg.innerHTML = '';
+  (d.kpis||[]).forEach(k => {
+    kg.innerHTML += `<div class="kpi-card"><div class="kpi-value">${k.value}</div><div class="kpi-label">${k.label}</div></div>`;
+  });
+
+  const cg = document.getElementById('chartsGrid');
+  cg.innerHTML = '';
+  (d.charts||[]).forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'chart-card';
+    const badge = c.method ? `<span class="method-badge">${c.method}</span>` : '';
+    div.innerHTML = `<div class="chart-title">${c.title}${badge}</div><div class="chart-wrap"><canvas id="${c.id}"></canvas></div>`;
+    cg.appendChild(div);
+    const isH = c.data?.datasets?.[0]?.indexAxis === 'y';
+    const ctx = document.getElementById(c.id).getContext('2d');
+    chartInstances.push(new Chart(ctx, {
+      type: c.type === 'horizontalBar' ? 'bar' : c.type,
+      data: c.data,
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        indexAxis: isH ? 'y' : undefined,
+        plugins: {
+          legend: {
+            display: ['doughnut','pie','radar'].includes(c.type) || (c.data?.datasets?.length > 1),
+            position: 'bottom', labels: { font: { size: 10 }, padding: 8, boxWidth: 10 }
+          }
+        },
+        scales: ['doughnut','pie','radar'].includes(c.type) ? {} : {
+          x: { ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+          y: { ticks: { font: { size: 10 } }, grid: { color: '#f1f5f9' } }
+        }
+      }
+    }));
+  });
+
+  const insightText = (d.insight||'').replace(/\\n/g,'\n');
+  document.getElementById('insightBody').innerHTML = marked.parse(insightText);
+
+  const ss = document.getElementById('strategySection');
+  ss.innerHTML = '';
+  (d.strategies||[]).forEach((s,i) => {
+    const tags = (s.tags||[]).map(t=>`<span class="appeal-tag">${t}</span>`).join('');
+    const copies = (s.copies||[]).map(c=>`<div class="copy-box">"${c.text}"<span class="evidence">根拠：${c.evidence}</span></div>`).join('');
+    ss.innerHTML += `
+      <div class="strategy-card">
+        <div class="strategy-title">
+          <span style="background:#dbeafe;color:#1e40af;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${i+1}</span>
+          CEP：${s.cep}
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:.4rem">訴求軸：${s.axis}</div>
+        <div style="font-size:12px;color:#64748b;background:#f8fafc;padding:.5rem .75rem;border-radius:6px;border-left:3px solid #93c5fd;margin-bottom:.75rem">${s.reason}</div>
+        <div style="margin-bottom:.6rem">${tags}</div>
+        <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:.3rem">コピー案</div>
+        ${copies}
+      </div>`;
+  });
+
+  document.getElementById('resultsSection').style.display = 'block';
+  document.getElementById('analyzeBtn').disabled = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
